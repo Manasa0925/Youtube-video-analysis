@@ -1,0 +1,1010 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YouTube Big Data Analytics Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background-color: #ffffff;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+        h1 {
+            color: #2c3e50;
+            text-align: center;
+            font-size: 2.5em;
+            font-weight: 700;
+            margin-bottom: 10px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        h2 {
+            color: #34495e;
+            font-size: 1.4em;
+            font-weight: 600;
+            margin-bottom: 15px;
+            border-bottom: 3px solid #3498db;
+            padding-bottom: 8px;
+        }
+        .dashboard-section {
+            margin: 25px 0;
+            padding: 20px;
+            border: 2px solid #e1e8ed;
+            border-radius: 8px;
+            background: linear-gradient(145deg, #ffffff 0%, #f8f9fa 100%);
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .dashboard-section:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.1);
+        }
+        .chart-placeholder {
+            background: linear-gradient(145deg, #f8f9fa 0%, #e9ecef 100%);
+            border: 2px dashed #6c757d;
+            height: 350px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 15px 0;
+            border-radius: 8px;
+            color: #6c757d;
+            font-weight: 500;
+        }
+        .run-button {
+            background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%);
+            color: white;
+            padding: 12px 25px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            margin: 15px 0;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 8px rgba(39, 174, 96, 0.3);
+        }
+        .run-button:hover {
+            background: linear-gradient(135deg, #229954 0%, #27ae60 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(39, 174, 96, 0.4);
+        }
+        .run-button:disabled {
+            background: #95a5a6;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        .status {
+            padding: 12px 18px;
+            margin: 15px 0;
+            border-radius: 6px;
+            font-weight: 500;
+            border-left: 4px solid;
+        }
+        .status.running {
+            background-color: #fff3cd;
+            border-color: #ffc107;
+            color: #856404;
+        }
+        .status.success {
+            background-color: #d4edda;
+            border-color: #28a745;
+            color: #155724;
+        }
+        .status.error {
+            background-color: #f8d7da;
+            border-color: #dc3545;
+            color: #721c24;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>YouTube Big Data Analytics Dashboard</h1>
+        
+        <div class="dashboard-section">
+            <h2>Data Input</h2>
+            <p>Upload your YouTube video data CSV file to analyze:</p>
+            
+            <form id="dataForm">
+                <div style="margin: 15px 0;">
+                    <label for="csvFileInput" style="display: block; margin-bottom: 8px; color: #2c3e50; font-weight: 600; font-size: 1.1em;">📁 Upload YouTube Data CSV (Analysis runs automatically):</label><br>
+                    <input type="file" id="csvFileInput" name="file" accept=".csv" style="margin: 8px 0; padding: 10px; border: 2px solid #e1e8ed; border-radius: 6px; background-color: #ffffff; color: #34495e; font-size: 14px; width: 100%; max-width: 400px; transition: border-color 0.3s ease;">
+                </div>
+                
+                <button type="button" onclick="processUploadedFile()" style="background: linear-gradient(135deg, #3498db 0%, #2980b9 100%); color: white; padding: 12px 20px; border: none; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: 600; margin-right: 10px; transition: all 0.3s ease; box-shadow: 0 2px 4px rgba(52, 152, 219, 0.3);">📤 Upload & Analyze CSV</button>
+                <button type="button" onclick="clearData()" style="background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%); color: white; padding: 12px 20px; border: none; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: 600; margin-right: 10px; transition: all 0.3s ease; box-shadow: 0 2px 4px rgba(231, 76, 60, 0.3);">🗑️ Clear Data</button>
+                <button type="button" class="run-button" onclick="runAnalytics()" style="background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%); color: white; padding: 12px 20px; border: none; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: 600; transition: all 0.3s ease; box-shadow: 0 2px 4px rgba(39, 174, 96, 0.3);">� Re-run Analysis</button>
+            </form>
+            
+            <div id="status" style="display: none;"></div>
+            
+            <div id="dataPreview" style="margin: 20px 0; max-height: 400px; overflow-y: auto; border: 2px solid #e1e8ed; padding: 15px; border-radius: 8px; background: linear-gradient(145deg, #ffffff 0%, #f8f9fa 100%);">
+                <h4 style="color: #2c3e50; margin-bottom: 15px; font-size: 1.2em; font-weight: 600; display: flex; align-items: center;">
+                    <span style="background: linear-gradient(135deg, #3498db 0%, #2980b9 100%); color: white; padding: 5px 10px; border-radius: 4px; margin-right: 10px; font-size: 0.8em;">PREVIEW</span>
+                    📊 Data Preview
+                </h4>
+                <div style="background: #e8f4fd; border: 1px solid #3498db; border-radius: 4px; padding: 8px 12px; margin-bottom: 15px; font-size: 0.9em; color: #2c3e50;">
+                    <strong>Analysis Status:</strong> <span id="analysisStatus">Waiting for data upload...</span>
+                </div>
+                <div id="dataTable"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="graphAnalysis" class="container" style="margin-top: 30px;">
+        <div class="dashboard-section">
+            <h2>Graph Analysis</h2>
+            <p>After upload, your data will be analyzed and charts generated here.</p>
+            <div id="analysisSummary" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 15px; margin-bottom: 25px;
+                padding: 0;">
+                <div class="stat-card" style="background: #f7fbff; border: 1px solid #d6e9ff; padding: 18px; border-radius: 12px;">
+                    <h3 style="margin: 0 0 10px; font-size: 1.05em; color: #2c3e50;">Total Videos</h3>
+                    <p id="summaryTotalVideos" style="font-size: 1.6em; font-weight: 700; margin: 0; color: #1f4f80;">0</p>
+                </div>
+                <div class="stat-card" style="background: #fff7f5; border: 1px solid #ffd6d0; padding: 18px; border-radius: 12px;">
+                    <h3 style="margin: 0 0 10px; font-size: 1.05em; color: #2c3e50;">Total Views</h3>
+                    <p id="summaryTotalViews" style="font-size: 1.6em; font-weight: 700; margin: 0; color: #bf3a30;">0</p>
+                </div>
+                <div class="stat-card" style="background: #f4fff5; border: 1px solid #c9ffd6; padding: 18px; border-radius: 12px;">
+                    <h3 style="margin: 0 0 10px; font-size: 1.05em; color: #2c3e50;">Total Likes</h3>
+                    <p id="summaryTotalLikes" style="font-size: 1.6em; font-weight: 700; margin: 0; color: #2e7d32;">0</p>
+                </div>
+                <div class="stat-card" style="background: #fff9f0; border: 1px solid #ffe8c5; padding: 18px; border-radius: 12px;">
+                    <h3 style="margin: 0 0 10px; font-size: 1.05em; color: #2c3e50;">Top Video</h3>
+                    <p id="summaryTopVideo" style="font-size: 1.05em; font-weight: 600; margin: 0; color: #5b3d2f;">N/A</p>
+                </div>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px;">
+                <div class="chart-placeholder"><canvas id="trendsChart"></canvas></div>
+                <div class="chart-placeholder"><canvas id="tagsChart"></canvas></div>
+                <div class="chart-placeholder"><canvas id="metricsChart"></canvas></div>
+                <div class="chart-placeholder"><canvas id="geoChart"></canvas></div>
+                <div class="chart-placeholder"><canvas id="likesChart"></canvas></div>
+                <div class="chart-placeholder"><canvas id="sharesChart"></canvas></div>
+                <div class="chart-placeholder"><canvas id="subscriberChart"></canvas></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let dataRows = [];
+        let selectedFile = null;
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            const csvFile = document.getElementById('csvFileInput');
+            if (csvFile) {
+                csvFile.addEventListener('change', function() {
+                    selectedFile = this.files && this.files[0] ? this.files[0] : null;
+                    const statusText = selectedFile
+                        ? `Selected file: ${selectedFile.name}`
+                        : 'Waiting for CSV selection...';
+                    document.getElementById('analysisStatus').textContent = statusText;
+                });
+            }
+        });
+
+        function processUploadedFile() {
+            const fileInput = document.getElementById('csvFileInput');
+            const file = selectedFile || (fileInput && fileInput.files ? fileInput.files[0] : null);
+            console.log('Upload attempt:', fileInput, fileInput?.files?.length, file);
+            document.getElementById('status').style.display = 'block';
+            document.getElementById('status').className = 'status running';
+            document.getElementById('status').textContent = '⏳ Checking selected file...';
+
+            if (!file) {
+                document.getElementById('status').className = 'status error';
+                document.getElementById('status').textContent = '❌ No file selected. Please choose a CSV file first.';
+                alert('Please select a CSV file first.');
+                return;
+            }
+
+            document.getElementById('status').className = 'status';
+            document.getElementById('status').textContent = '⏳ Uploading and processing file...';
+            document.getElementById('analysisStatus').textContent = 'Processing data on server...';
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            fetch('http://localhost:5001/api/process-data', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status !== 'success') {
+                    throw new Error(data.error || 'Upload failed');
+                }
+
+                console.log('✅ Backend response:', data);
+                document.getElementById('status').className = 'status success';
+                document.getElementById('status').textContent = `✅ ${data.message || 'File processed successfully!'}`;
+                document.getElementById('analysisStatus').textContent = '✅ Upload complete. Generating trend analysis now...';
+
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    parseCSV(event.target.result);
+                    updateDataTable();
+                    runAnalytics();
+                    const graphSection = document.getElementById('graphAnalysis');
+                    if (graphSection) {
+                        graphSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }
+                };
+                reader.onerror = function(error) {
+                    console.error('❌ File read error:', error);
+                    document.getElementById('status').className = 'status error';
+                    document.getElementById('status').textContent = '❌ File read failed after upload.';
+                    document.getElementById('analysisStatus').textContent = 'Could not load analysis from the uploaded file.';
+                };
+                reader.readAsText(file);
+            })
+            .catch(error => {
+                console.error('❌ Upload error:', error);
+                document.getElementById('status').className = 'status error';
+                document.getElementById('status').textContent = `❌ Error: ${error.message}`;
+                document.getElementById('analysisStatus').textContent = 'Upload failed. Please try again.';
+            });
+        }
+
+        function splitCsvLine(line) {
+            const result = [];
+            let current = '';
+            let insideQuotes = false;
+
+            for (let i = 0; i < line.length; i++) {
+                const char = line[i];
+                const nextChar = line[i + 1];
+
+                if (char === '"') {
+                    if (insideQuotes && nextChar === '"') {
+                        current += '"';
+                        i++;
+                    } else {
+                        insideQuotes = !insideQuotes;
+                    }
+                } else if (char === ',' && !insideQuotes) {
+                    result.push(current.trim());
+                    current = '';
+                } else {
+                    current += char;
+                }
+            }
+
+            result.push(current.trim());
+            return result;
+        }
+
+        function parseCSV(csv) {
+            const lines = csv.split(/\r?\n/);
+            dataRows = [];
+
+            if (lines.length < 2) return;
+
+            const headerArray = splitCsvLine(lines[0]).map(h => h.toLowerCase().trim().replace(/\s+/g, '_').replace(/[^a-z0-9_]/g, ''));
+            console.log('Header columns:', headerArray);
+
+            for (let i = 1; i < lines.length; i++) {
+                const line = lines[i].trim();
+                if (!line) continue;
+
+                const values = splitCsvLine(line).map(v => v.replace(/^"|"$/g, '').trim());
+                const rowData = {
+                    videoId: null,
+                    title: null,
+                    channel: null,
+                    views: 0,
+                    likes: 0,
+                    dislikes: 0,
+                    comments: 0,
+                    shares: 0,
+                    subscribers: 0,
+                    tags: 'general',
+                    country: 'Global',
+                    category: null
+                };
+
+                headerArray.forEach((col, index) => {
+                    const val = values[index] || '';
+                    const normalizedCol = col.toLowerCase();
+
+                    if (['video_id', 'videoid', 'id'].includes(normalizedCol)) rowData.videoId = val || rowData.videoId;
+                    else if (['title', 'video_title', 'name'].includes(normalizedCol)) rowData.title = val || rowData.title;
+                    else if (['channel_id', 'channel', 'channel_title', 'channel_name', 'uploader', 'publisher'].includes(normalizedCol)) rowData.channel = val || rowData.channel;
+                    else if (['views', 'view_count'].includes(normalizedCol)) rowData.views = parseInt(val.replace(/[^0-9]/g, '')) || rowData.views;
+                    else if (['likes', 'like_count'].includes(normalizedCol)) rowData.likes = parseInt(val.replace(/[^0-9]/g, '')) || rowData.likes;
+                    else if (['dislikes', 'dislike_count'].includes(normalizedCol)) rowData.dislikes = parseInt(val.replace(/[^0-9]/g, '')) || rowData.dislikes;
+                    else if (['comments', 'comment_count', 'commentcount', 'comment'].includes(normalizedCol)) rowData.comments = parseInt(val.replace(/[^0-9]/g, '')) || rowData.comments;
+                    else if (['shares', 'share_count'].includes(normalizedCol)) rowData.shares = parseInt(val.replace(/[^0-9]/g, '')) || rowData.shares;
+                    else if (['subscriber_count', 'subscribers', 'subscriber'].includes(normalizedCol)) rowData.subscribers = parseInt(val.replace(/[^0-9]/g, '')) || rowData.subscribers;
+                    else if (['tags', 'tag'].includes(normalizedCol)) rowData.tags = val || rowData.tags;
+                    else if (['country', 'region', 'location'].includes(normalizedCol)) rowData.country = val || rowData.country;
+                    else if (['category', 'category_id', 'category_name'].includes(normalizedCol)) rowData.category = val || rowData.category;
+                });
+
+                if (!rowData.videoId) rowData.videoId = `video_${i}`;
+                if (!rowData.title) rowData.title = 'Untitled Video';
+                if (!rowData.channel) rowData.channel = 'Unknown Channel';
+                if (rowData.tags === '') rowData.tags = 'general';
+                if (rowData.country === '') rowData.country = 'Global';
+
+                dataRows.push(rowData);
+            }
+
+            console.log(`✅ Total parsed rows: ${dataRows.length}`);
+        }
+
+        function clearData() {
+            if (confirm('Are you sure you want to clear all data?')) {
+                dataRows = [];
+                updateDataTable();
+                // Clear any existing charts
+                clearCharts();
+                document.getElementById('status').style.display = 'block';
+                document.getElementById('status').className = 'status';
+                document.getElementById('status').textContent = 'Data cleared.';
+            }
+        }
+        
+        function clearCharts() {
+            // Clear existing charts by destroying them
+            const chartIds = ['trendsChart', 'tagsChart', 'metricsChart', 'geoChart', 'likesChart', 'sharesChart', 'subscriberChart'];
+            chartIds.forEach(id => {
+                const canvas = document.getElementById(id);
+                const chart = Chart.getChart(canvas);
+                if (chart) {
+                    chart.destroy();
+                }
+            });
+        }
+        
+        function updateDataTable() {
+            const tableDiv = document.getElementById('dataTable');
+            
+            if (dataRows.length === 0) {
+                tableDiv.innerHTML = '<p>No data loaded yet.</p>';
+                return;
+            }
+            
+            let html = '<table style="width: 100%; border-collapse: collapse; margin-top: 15px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); border-radius: 8px; overflow: hidden;">';
+            html += '<tr style="background: linear-gradient(135deg, #3498db 0%, #2980b9 100%); color: white; font-weight: 600;"><th style="border: 1px solid #ddd; padding: 12px; text-align: left;">Video ID</th><th style="border: 1px solid #ddd; padding: 12px; text-align: left;">Title</th><th style="border: 1px solid #ddd; padding: 12px; text-align: left;">Channel</th><th style="border: 1px solid #ddd; padding: 12px; text-align: right;">Views</th><th style="border: 1px solid #ddd; padding: 12px; text-align: right;">Likes</th><th style="border: 1px solid #ddd; padding: 12px; text-align: right;">Comments</th><th style="border: 1px solid #ddd; padding: 12px; text-align: right;">Shares</th><th style="border: 1px solid #ddd; padding: 12px; text-align: right;">Subscribers</th><th style="border: 1px solid #ddd; padding: 12px; text-align: left;">Tags</th><th style="border: 1px solid #ddd; padding: 12px; text-align: left;">Country</th></tr>';
+            
+            dataRows.forEach((row, index) => {
+                const rowBg = index % 2 === 0 ? '#ffffff' : '#f8f9fa';
+                html += `<tr style="background-color: ${rowBg}; transition: background-color 0.2s ease;">
+                    <td style="border: 1px solid #e1e8ed; padding: 12px; color: #2c3e50; font-weight: 500;">${row.videoId || 'N/A'}</td>
+                    <td style="border: 1px solid #e1e8ed; padding: 12px; color: #34495e;">${row.title || 'Unknown Title'}</td>
+                    <td style="border: 1px solid #e1e8ed; padding: 12px; color: #34495e; font-weight: 500;">${row.channel || 'Unknown Channel'}</td>
+                    <td style="border: 1px solid #e1e8ed; padding: 12px; text-align: right; color: #27ae60; font-weight: 600;">${(row.views || 0).toLocaleString()}</td>
+                    <td style="border: 1px solid #e1e8ed; padding: 12px; text-align: right; color: #e74c3c; font-weight: 600;">${(row.likes || 0).toLocaleString()}</td>
+                    <td style="border: 1px solid #e1e8ed; padding: 12px; text-align: right; color: #f39c12; font-weight: 600;">${(row.comments || 0).toLocaleString()}</td>
+                    <td style="border: 1px solid #e1e8ed; padding: 12px; text-align: right; color: #34495e; font-weight: 600;">${(row.shares || 0).toLocaleString()}</td>
+                    <td style="border: 1px solid #e1e8ed; padding: 12px; text-align: right; color: #9b59b6; font-weight: 600;">${(row.subscribers || 0).toLocaleString()}</td>
+                    <td style="border: 1px solid #e1e8ed; padding: 12px; color: #7f8c8d;">${row.tags || 'N/A'}</td>
+                    <td style="border: 1px solid #e1e8ed; padding: 12px; color: #34495e; font-weight: 500;">${row.country || 'Global'}</td>
+                </tr>`;
+            });
+            
+            html += '</table>';
+            tableDiv.innerHTML = html;
+        }
+        
+        function runAnalytics() {
+            if (dataRows.length === 0) {
+                alert('Please load or enter some data first.');
+                return;
+            }
+            
+            const statusDiv = document.getElementById('status');
+            const button = document.querySelector('.run-button');
+            
+            statusDiv.style.display = 'block';
+            statusDiv.className = 'status running';
+            statusDiv.textContent = `🔄 Processing ${dataRows.length} data points... Generating insights...`;
+            button.disabled = true;
+            button.textContent = '⏳ Analyzing...';
+            
+            // Simulate processing time with progress updates
+            setTimeout(() => {
+                statusDiv.textContent = `📈 Creating visualizations...`;
+                
+                setTimeout(() => {
+                    renderAnalysisSummary();
+                    loadCharts();
+                    statusDiv.className = 'status success';
+                    statusDiv.textContent = `✅ Analysis complete! Graphs and summary are ready.`;
+                    document.getElementById('analysisStatus').textContent = `✅ Analysis complete. Review graphs and summary below.`;
+                    button.disabled = false;
+                    button.textContent = '🔄 Re-run Analysis';
+                }, 500);
+            }, 500);
+        }
+        
+        function loadCharts() {
+            clearCharts();
+            renderAnalysisSummary();
+            generateTrendsChart();
+            generateTagsChart();
+            generateMetricsChart();
+            generateGeoChart();
+            generateLikesChart();
+            generateSharesChart();
+            generateSubscriberChart();
+        }
+
+        function renderAnalysisSummary() {
+            const totalVideos = dataRows.length;
+            const totalViews = dataRows.reduce((sum, row) => sum + (row.views || 0), 0);
+            const totalLikes = dataRows.reduce((sum, row) => sum + (row.likes || 0), 0);
+            const topVideo = [...dataRows].sort((a, b) => (b.views || 0) - (a.views || 0))[0] || {};
+
+            document.getElementById('summaryTotalVideos').textContent = totalVideos.toLocaleString();
+            document.getElementById('summaryTotalViews').textContent = totalViews.toLocaleString();
+            document.getElementById('summaryTotalLikes').textContent = totalLikes.toLocaleString();
+            document.getElementById('summaryTopVideo').textContent = topVideo.title ? `${topVideo.title} (${(topVideo.views || 0).toLocaleString()} views)` : 'N/A';
+        }
+        
+        function generateTrendsChart() {
+            const ctx = document.getElementById('trendsChart').getContext('2d');
+            
+            // Sort videos by views for top trending
+            const sortedData = [...dataRows].sort((a, b) => b.views - a.views).slice(0, 10);
+            const labels = sortedData.map(row => row.title.length > 30 ? row.title.substring(0, 30) + '...' : row.title);
+            const views = sortedData.map(row => row.views);
+            
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Views',
+                        data: views,
+                        backgroundColor: 'rgba(52, 152, 219, 0.8)',
+                        borderColor: 'rgba(52, 152, 219, 1)',
+                        borderWidth: 2,
+                        borderRadius: 4,
+                        borderSkipped: false,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'Top 10 Videos by Views',
+                            color: '#2c3e50',
+                            font: {
+                                size: 16,
+                                weight: 'bold'
+                            }
+                        },
+                        legend: {
+                            labels: {
+                                color: '#34495e',
+                                font: {
+                                    size: 12,
+                                    weight: '500'
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: {
+                                color: 'rgba(0,0,0,0.05)'
+                            },
+                            ticks: {
+                                color: '#34495e',
+                                callback: function(value) {
+                                    return value.toLocaleString();
+                                }
+                            }
+                        },
+                        x: {
+                            grid: {
+                                color: 'rgba(0,0,0,0.05)'
+                            },
+                            ticks: {
+                                color: '#34495e',
+                                maxRotation: 45,
+                                minRotation: 45
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        function generateTagsChart() {
+            const ctx = document.getElementById('tagsChart').getContext('2d');
+            
+            // Count tag frequencies
+            const tagCounts = {};
+            dataRows.forEach(row => {
+                if (row.tags) {
+                    const tags = row.tags
+                        .split(/\||,|;/)
+                        .map(tag => tag.trim().toLowerCase())
+                        .filter(tag => tag);
+                    tags.forEach(tag => {
+                        tagCounts[tag] = (tagCounts[tag] || 0) + 1;
+                    });
+                }
+            });
+            
+            // Get top 10 tags
+            const sortedTags = Object.entries(tagCounts)
+                .sort(([,a], [,b]) => b - a)
+                .slice(0, 10);
+            
+            const labels = sortedTags.map(([tag]) => tag);
+            const counts = sortedTags.map(([,count]) => count);
+            
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Tag Frequency',
+                        data: counts,
+                        backgroundColor: [
+                            '#e74c3c', '#9b59b6', '#3498db', '#2ecc71',
+                            '#f39c12', '#1abc9c', '#e67e22', '#34495e',
+                            '#16a085', '#8e44ad', '#d35400', '#27ae60'
+                        ],
+                        borderColor: '#ffffff',
+                        borderWidth: 3,
+                        hoverBorderWidth: 4,
+                        hoverBorderColor: '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'Top 10 Tags Frequency',
+                            color: '#2c3e50',
+                            font: {
+                                size: 16,
+                                weight: 'bold'
+                            }
+                        },
+                        legend: {
+                            labels: {
+                                color: '#34495e',
+                                font: {
+                                    size: 12,
+                                    weight: '500'
+                                },
+                                padding: 15
+                            }
+                        }
+                    },
+                    layout: {
+                        padding: 20
+                    }
+                }
+            });
+        }
+        
+        function generateMetricsChart() {
+            const ctx = document.getElementById('metricsChart').getContext('2d');
+            
+            // Calculate engagement metrics
+            const totalViews = dataRows.reduce((sum, row) => sum + row.views, 0);
+            const totalLikes = dataRows.reduce((sum, row) => sum + row.likes, 0);
+            const totalComments = dataRows.reduce((sum, row) => sum + row.comments, 0);
+            
+            const avgLikesPerView = totalViews > 0 ? (totalLikes / totalViews * 100).toFixed(2) : 0;
+            const avgCommentsPerView = totalViews > 0 ? (totalComments / totalViews * 100).toFixed(2) : 0;
+            
+            new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: ['Total Videos', 'Total Views', 'Total Likes', 'Total Comments', 'Avg Likes %', 'Avg Comments %'],
+                    datasets: [{
+                        label: 'Metrics',
+                        data: [
+                            dataRows.length,
+                            totalViews,
+                            totalLikes,
+                            totalComments,
+                            parseFloat(avgLikesPerView),
+                            parseFloat(avgCommentsPerView)
+                        ],
+                        backgroundColor: 'rgba(231, 76, 60, 0.2)',
+                        borderColor: 'rgba(231, 76, 60, 1)',
+                        borderWidth: 3,
+                        pointBackgroundColor: 'rgba(231, 76, 60, 1)',
+                        pointBorderColor: '#ffffff',
+                        pointBorderWidth: 2,
+                        pointRadius: 6,
+                        pointHoverRadius: 8,
+                        pointHoverBackgroundColor: 'rgba(231, 76, 60, 1)',
+                        pointHoverBorderColor: '#ffffff',
+                        pointHoverBorderWidth: 3
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'Engagement Metrics Overview',
+                            color: '#2c3e50',
+                            font: {
+                                size: 16,
+                                weight: 'bold'
+                            }
+                        },
+                        legend: {
+                            labels: {
+                                color: '#34495e',
+                                font: {
+                                    size: 12,
+                                    weight: '500'
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        r: {
+                            beginAtZero: true,
+                            grid: {
+                                color: 'rgba(0,0,0,0.1)'
+                            },
+                            angleLines: {
+                                color: 'rgba(0,0,0,0.1)'
+                            },
+                            pointLabels: {
+                                color: '#34495e',
+                                font: {
+                                    size: 12,
+                                    weight: '500'
+                                }
+                            },
+                            ticks: {
+                                color: '#34495e',
+                                backdropColor: 'rgba(255,255,255,0.8)',
+                                font: {
+                                    size: 10
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        function generateGeoChart() {
+            const ctx = document.getElementById('geoChart').getContext('2d');
+            
+            // Count videos by country
+            const countryCounts = {};
+            dataRows.forEach(row => {
+                const country = row.country || 'Unknown';
+                countryCounts[country] = (countryCounts[country] || 0) + 1;
+            });
+            
+            const labels = Object.keys(countryCounts);
+            const counts = Object.values(countryCounts);
+            
+            new Chart(ctx, {
+                type: 'pie',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Videos by Country',
+                        data: counts,
+                        backgroundColor: [
+                            '#3498db', '#e74c3c', '#2ecc71', '#f39c12',
+                            '#9b59b6', '#1abc9c', '#e67e22', '#34495e',
+                            '#16a085', '#d35400', '#27ae60', '#8e44ad'
+                        ],
+                        borderColor: '#ffffff',
+                        borderWidth: 3,
+                        hoverBorderWidth: 4,
+                        hoverBorderColor: '#ffffff',
+                        hoverOffset: 10
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'Geographic Distribution of Videos',
+                            color: '#2c3e50',
+                            font: {
+                                size: 16,
+                                weight: 'bold'
+                            }
+                        },
+                        legend: {
+                            labels: {
+                                color: '#34495e',
+                                font: {
+                                    size: 12,
+                                    weight: '500'
+                                },
+                                padding: 15
+                            }
+                        }
+                    },
+                    layout: {
+                        padding: 20
+                    }
+                }
+            });
+        }
+        
+        function generateLikesChart() {
+            const ctx = document.getElementById('likesChart').getContext('2d');
+            
+            // Sort videos by likes for top liked videos
+            const sortedData = [...dataRows].sort((a, b) => b.likes - a.likes).slice(0, 10);
+            const labels = sortedData.map(row => row.title.length > 30 ? row.title.substring(0, 30) + '...' : row.title);
+            const likes = sortedData.map(row => row.likes);
+            
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Likes',
+                        data: likes,
+                        backgroundColor: 'rgba(231, 76, 60, 0.8)',
+                        borderColor: 'rgba(231, 76, 60, 1)',
+                        borderWidth: 2,
+                        borderRadius: 4,
+                        borderSkipped: false,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'Top 10 Videos by Likes',
+                            color: '#2c3e50',
+                            font: {
+                                size: 16,
+                                weight: 'bold'
+                            }
+                        },
+                        legend: {
+                            labels: {
+                                color: '#34495e',
+                                font: {
+                                    size: 12,
+                                    weight: '500'
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: {
+                                color: 'rgba(0,0,0,0.05)'
+                            },
+                            ticks: {
+                                color: '#34495e',
+                                callback: function(value) {
+                                    return value.toLocaleString();
+                                }
+                            }
+                        },
+                        x: {
+                            grid: {
+                                color: 'rgba(0,0,0,0.05)'
+                            },
+                            ticks: {
+                                color: '#34495e',
+                                maxRotation: 45,
+                                minRotation: 45
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        function generateSharesChart() {
+            const ctx = document.getElementById('sharesChart').getContext('2d');
+            
+            // Sort videos by shares for top shared videos
+            const sortedData = [...dataRows].sort((a, b) => b.shares - a.shares).slice(0, 10);
+            const labels = sortedData.map(row => row.title.length > 30 ? row.title.substring(0, 30) + '...' : row.title);
+            const shares = sortedData.map(row => row.shares);
+            
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Shares',
+                        data: shares,
+                        backgroundColor: 'rgba(52, 73, 94, 0.8)',
+                        borderColor: 'rgba(52, 73, 94, 1)',
+                        borderWidth: 2,
+                        borderRadius: 4,
+                        borderSkipped: false,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'Top 10 Videos by Shares',
+                            color: '#2c3e50',
+                            font: {
+                                size: 16,
+                                weight: 'bold'
+                            }
+                        },
+                        legend: {
+                            labels: {
+                                color: '#34495e',
+                                font: {
+                                    size: 12,
+                                    weight: '500'
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: {
+                                color: 'rgba(0,0,0,0.05)'
+                            },
+                            ticks: {
+                                color: '#34495e',
+                                callback: function(value) {
+                                    return value.toLocaleString();
+                                }
+                            }
+                        },
+                        x: {
+                            grid: {
+                                color: 'rgba(0,0,0,0.05)'
+                            },
+                            ticks: {
+                                color: '#34495e',
+                                maxRotation: 45,
+                                minRotation: 45
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        function generateSubscriberChart() {
+            const ctx = document.getElementById('subscriberChart').getContext('2d');
+            
+            // Sort channels by subscriber count
+            const channelSubs = {};
+            dataRows.forEach(row => {
+                const channel = row.channel;
+                if (!channelSubs[channel]) {
+                    channelSubs[channel] = { subscribers: row.subscribers || 0, videos: 1 };
+                } else {
+                    channelSubs[channel].videos += 1;
+                    // Use the highest subscriber count for the channel
+                    if (row.subscribers > channelSubs[channel].subscribers) {
+                        channelSubs[channel].subscribers = row.subscribers;
+                    }
+                }
+            });
+            
+            // Get top 10 channels by subscribers
+            const sortedChannels = Object.entries(channelSubs)
+                .sort(([,a], [,b]) => b.subscribers - a.subscribers)
+                .slice(0, 10);
+            
+            const labels = sortedChannels.map(([channel]) => channel.length > 20 ? channel.substring(0, 20) + '...' : channel);
+            const subscribers = sortedChannels.map(([,data]) => data.subscribers);
+            
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Subscribers',
+                        data: subscribers,
+                        backgroundColor: 'rgba(155, 89, 182, 0.8)',
+                        borderColor: 'rgba(155, 89, 182, 1)',
+                        borderWidth: 2,
+                        borderRadius: 4,
+                        borderSkipped: false,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'Top 10 Channels by Subscriber Count',
+                            color: '#2c3e50',
+                            font: {
+                                size: 16,
+                                weight: 'bold'
+                            }
+                        },
+                        legend: {
+                            labels: {
+                                color: '#34495e',
+                                font: {
+                                    size: 12,
+                                    weight: '500'
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: {
+                                color: 'rgba(0,0,0,0.05)'
+                            },
+                            ticks: {
+                                color: '#34495e',
+                                callback: function(value) {
+                                    return value.toLocaleString();
+                                }
+                            }
+                        },
+                        x: {
+                            grid: {
+                                color: 'rgba(0,0,0,0.05)'
+                            },
+                            ticks: {
+                                color: '#34495e',
+                                maxRotation: 45,
+                                minRotation: 45
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // Load sample data and generate initial charts on page load
+        // Note: frontend-connector.js will handle API loading
+        window.onload = function() {
+            // Initialize with sample data if API is not available
+            if (typeof initializeDashboard === 'undefined') {
+                dataRows = [
+                    { videoId: '1', title: 'Taylor Swift - Fortnight (feat. Post Malone)', channel: 'Taylor Swift', views: 8923456789, likes: 82345678, comments: 2345678, tags: 'music|pop|taylor swift|fortnight|post malone', country: 'Global', shares: 45678901, subscribers: 89234567 },
+                    { videoId: '2', title: 'Drake - You\'re Welcome Again', channel: 'Drake', views: 7834567890, likes: 67890123, comments: 1234567, tags: 'music|hip hop|drake|you\'re welcome again|rap', country: 'Global', shares: 34567890, subscribers: 67890123 },
+                    { videoId: '3', title: 'BTS - Permission to Dance On', channel: 'BTS', views: 6543456789, likes: 54345678, comments: 890123, tags: 'music|k-pop|bts|permission to dance on', country: 'Global', shares: 23456789, subscribers: 54345678 },
+                    { videoId: '4', title: 'Ed Sheeran - Eyes Closed (2025 Version)', channel: 'Ed Sheeran', views: 5234567890, likes: 45234567, comments: 789012, tags: 'music|pop|ed sheeran|eyes closed|acoustic', country: 'Global', shares: 12345678, subscribers: 45234567 },
+                    { videoId: '5', title: 'Bad Bunny - Otra Noche en Miami', channel: 'Bad Bunny', views: 4567890123, likes: 34567890, comments: 567890, tags: 'music|latin|bad bunny|otra noche en miami|reggaeton', country: 'Global', shares: 12345678, subscribers: 34567890 }
+                ];
+                updateDataTable();
+                loadCharts();
+            }
+        };
+    </script>
+    <script src="frontend-connector.js"></script>
+</body>
+</html>
